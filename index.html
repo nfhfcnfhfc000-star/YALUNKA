@@ -255,7 +255,36 @@ var done=function(){f.style.display='none';$('ok').style.display='block'};
 try{var l=JSON.parse(localStorage.getItem('lastOrder')||'{}');if(l.k===tel+art&&Date.now()-l.t<60000){done();return}}catch(x){}
 if(!TG.token||!TG.chat){console.warn('Telegram не налаштовано — тестовий режим');done();return}
 btn.disabled=true;
-fetch('https://api.telegram.org/bot'+TG.token+'/sendMessage',{method:'POST',body:new URLSearchParams({chat_id:TG.chat,text:t})}).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw 0;try{localStorage.setItem('lastOrder',JSON.stringify({k:tel+art,t:Date.now()}))}catch(x){}try{window.fbq&&fbq('track','Lead',{content_name:cv+', '+cs+' см',value:p,currency:'UAH'})}catch(x){}done()}).catch(function(){btn.disabled=false;alert('Не вдалося відправити заявку. Перевірте інтернет і спробуйте ще раз.')})});
+fetch('https://api.telegram.org/bot'+TG.token+'/sendMessage',{method:'POST',body:new URLSearchParams({chat_id:TG.chat,text:t})}).then(function(r){return r.json()}).then(function(j){if(!j.ok)throw 0;try{localStorage.setItem('lastOrder',JSON.stringify({k:tel+art,t:Date.now()}))}catch(x){}try {
+  if (typeof window.fbq === 'function') {
+    // Manual Advanced Matching: дані покупця з форми
+    // Телефон у міжнародному форматі без пробілів і символів
+    var metaPhone = tel.replace(/\\D/g, '');
+    var metaNameParts = nm.trim().toLowerCase().split(/\\s+/);
+
+    var metaUserData = {
+      ph: metaPhone,
+      fn: metaNameParts[0]
+    };
+
+    // Якщо в полі вказано повне ім'я, передаємо останнє слово як прізвище
+    if (metaNameParts.length > 1) {
+      metaUserData.ln = metaNameParts[metaNameParts.length - 1];
+    }
+
+    // Повторна ініціалізація того самого Pixel з даними форми
+    fbq('init', '1007152235184245', metaUserData);
+
+    // Lead надсилається лише після успішної відповіді Telegram
+    fbq('track', 'Lead', {
+      content_name: cv + ', ' + cs + ' см',
+      value: p,
+      currency: 'UAH'
+    });
+  }
+} catch (x) {
+  console.warn('Meta Pixel tracking error:', x);
+}done()}).catch(function(){btn.disabled=false;alert('Не вдалося відправити заявку. Перевірте інтернет і спробуйте ще раз.')})});
 // UTM-мітки з посилання реклами
 try{var qs=new URLSearchParams(location.search),uu={};['utm_source','utm_medium','utm_term','utm_content','utm_campaign'].forEach(function(k){if(qs.get(k))uu[k]=qs.get(k)});if(Object.keys(uu).length)sessionStorage.setItem('utms',JSON.stringify(uu))}catch(e){}
 // Нижня панель «Замовити» (з'являється при прокрутці, ховається біля форми)
